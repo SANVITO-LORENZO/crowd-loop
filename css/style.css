@@ -53,6 +53,7 @@ body {
     overflow: hidden;
     /* Ombra morbida per staccarla dallo sfondo a puntini */
     box-shadow: 0 20px 40px rgba(0, 0, 0, 0.05), 0 1px 3px rgba(0, 0, 0, 0.05);
+    display: flex; /* Permette alla schermata attiva di riempire lo spazio */
 }
 
 /* =========================================
@@ -64,19 +65,18 @@ body {
 }
 
 .screen {
-    position: absolute;
-    top: 0; left: 0; width: 100%; height: 100%;
-    display: flex; flex-direction: column;
-    padding: 50px;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.3s ease;
+    /* Ora la schermata scompare fisicamente quando inattiva, liberando spazio */
+    display: none; 
+    flex-direction: column;
+    padding: 40px;
+    width: 100%;
+    flex: 1;
 }
 
 .screen.active { 
-    opacity: 1; 
-    pointer-events: auto; 
-    animation: slideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    /* Quando è attiva diventa flessibile e adatta l'altezza del container */
+    display: flex; 
+    animation: slideIn 0.3s ease forwards;
 }
 
 /* =========================================
@@ -129,7 +129,7 @@ h1 {
 ========================================= */
 button {
     width: 100%; 
-    max-width: 350px; /* Limita la larghezza del pulsante per non renderlo un "salsicciotto" */
+    max-width: 350px; 
     padding: 16px 24px; 
     border: none; 
     border-radius: 12px;
@@ -142,8 +142,7 @@ button {
 .btn-primary { 
     background-color: var(--accent-color); 
     color: white; 
-    margin-top: auto;
-    /* Leggera ombra arancione per dargli risalto */
+    margin-top: auto; /* Spinge il bottone sempre in fondo */
     box-shadow: 0 8px 16px rgba(249, 115, 22, 0.2);
 }
 
@@ -184,16 +183,21 @@ button {
     color: var(--danger-color); 
 }
 
-.task-container { flex: 1; display: flex; flex-direction: column; align-items: center;}
+.task-container { 
+    flex: 1; 
+    display: flex; 
+    flex-direction: column; 
+    align-items: center;
+}
 
-/* Contenitore Immagine: Quadrato perfetto e pulito */
+/* Contenitore Immagine: Rimpicciolito per schermi portatili */
 #media-wrapper { 
     width: 100%; 
-    max-width: 400px;
+    max-width: 320px; /* Dimensioni ottimali per non spingere giù i bottoni */
     aspect-ratio: 1/1; 
     background: #f0f0f0; 
     border-radius: 16px; 
-    margin-bottom: 30px; 
+    margin-bottom: 25px; 
     display: flex; justify-content: center; align-items: center;
     border: 1px solid var(--border-color);
 }
@@ -219,6 +223,7 @@ button {
     border: 2px solid var(--border-color);
     padding: 20px;
     max-width: 100%;
+    margin-top: 0; /* Previene il margin-top: auto dei bottoni generici */
 }
 .option-btn:hover { 
     border-color: var(--accent-color); 
