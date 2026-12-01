@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CrowdLoop | GWAP Telemetry</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div id="app-container">
+        
+        <!-- 1. BRIEFING SCREEN -->
+        <section id="screen-briefing" class="screen active">
+            <h1>CrowdLoop</h1>
+            <p class="subtitle">AI Training & Behavioral Telemetry Prototype</p>
+            <div class="instructions">
+                <p>Help me train my visual models. Tag the images as fast and accurately as possible.</p>
+                <p><em>Note: This session records interaction telemetry (reaction times, cursor hesitation).</em></p>
+            </div>
+            <button id="btn-start" class="btn-primary">I Agree & Start</button>
+        </section>
+
+        <!-- 2. GAME SCREEN -->
+        <section id="screen-arena" class="screen">
+            <header class="arena-header">
+                <div class="level-badge">Level <span id="level-display">1</span></div>
+                <div class="timer" id="timer-display">15.0s</div>
+            </header>
+            
+            <div class="task-container">
+                <!-- in this point will be the image from the API call -->
+                <div id="media-wrapper"></div>
+                <p id="task-question" class="question-text">Loading task...</p>
+            </div>
+
+            <!-- in this point will be the future dynamic things -->
+            <div class="options-grid" id="options-container"></div>
+            
+        </section>
+
+        <!-- 3. RESEARCHER VIEW -->
+        <section id="screen-researcher" class="screen">
+            <h2>Session Complete</h2>
+            <div class="metrics-dashboard">
+                <div class="metric-card">
+                    <h3>Avg Reaction Time</h3>
+                    <p id="stat-reaction">-- ms</p>
+                </div>
+                <div class="metric-card">
+                    <h3>Hesitation Switches</h3>
+                    <p id="stat-hesitation">--</p>
+                </div>
+                <div class="metric-card">
+                    <h3>Global Accuracy</h3>
+                    <p id="stat-accuracy">-- %</p>
+                </div>
+            </div>
+            <button id="btn-export" class="btn-secondary">Download Dataset (CSV)</button>
+        </section>
+
+    </div>
+    <script type="module" src="js/app.js"></script>
+</body>
+</html>
