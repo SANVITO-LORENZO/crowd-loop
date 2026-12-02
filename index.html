@@ -15,8 +15,14 @@
             <h1>CrowdLoop</h1>
             <p class="subtitle">AI Training & Behavioral Telemetry Prototype</p>
             <div class="instructions">
-                <p>Help me train my visual models. Tag the images as fast and accurately as possible.</p>
-                <p><em>Note: This session records interaction telemetry (reaction times, cursor hesitation).</em></p>
+                <p>The system will display images fetched in real-time from the web. Your task is to classify them:</p>
+                <p><em>Is it a Dog or a Cat?</em></p>
+                <br>
+                <ul style="text-align: left; list-style-type: disc; margin-left: 20px;">
+                    <li>You have <strong>15 seconds</strong> per image.</li>
+                    <li>You start with <strong>3 Lives</strong>. A wrong answer or a timeout costs you one life.</li>
+                    <li>As your score increases, <strong>visual interference will progressively worsen</strong>.</li>
+                </ul>
             </div>
             <button id="btn-start" class="btn-primary">I Agree & Start</button>
         </section>
@@ -24,7 +30,9 @@
         <!-- 2. GAME SCREEN -->
         <section id="screen-arena" class="screen">
             <header class="arena-header">
-                <div class="level-badge">Level <span id="level-display">1</span></div>
+                <div class="level-badge" id="level-display">Round 1</div>
+                <!-- Utilizziamo il simbolo testuale del cuore (♥) formattato in rosso -->
+                <div id="lives-display" style="font-size: 1.5rem; letter-spacing: 5px; color: var(--danger-color);">&hearts;&hearts;&hearts;</div>
                 <div class="timer" id="timer-display">15.0s</div>
             </header>
             
