@@ -1,5 +1,7 @@
 // import the fetch function from API module
 import { fetchTaskData } from './apiService.js';
+// import the CSV exporter function
+import { exportToCSV } from './exporter.js';
 
 // data from screen 
 const screenBriefing = document.getElementById('screen-briefing');
@@ -25,7 +27,7 @@ let roundStartTime;
 let currentRoundHesitations = 0;
 const TIME_LIMIT = 15.0; 
 
-// function to switch between screens dynamically
+// function to switch between screens dynamically 
 function switchScreen(screenToHide, screenToShow) {
     screenToHide.classList.remove('active');
     screenToShow.classList.add('active');
@@ -35,7 +37,7 @@ function switchScreen(screenToHide, screenToShow) {
 function startTimer() {
     let timeLeft = TIME_LIMIT;
     const timerDisplay = document.getElementById('timer-display');
-    timerDisplay.innerText = `${timeLeft.toFixed(1)}s`;
+    timerDisplay.innerText = timeLeft.toFixed(1) + 's';
 
     // update the timer every 100 milliseconds
     timerInterval = setInterval(() => {
@@ -75,6 +77,7 @@ btnStart.addEventListener('click', () => {
     gameState.correctAnswers = 0;
     gameState.reactionTimesMs = [];
     gameState.hesitations = [];
+    
     switchScreen(screenBriefing, screenArena);
     // start the real level using API data
     startApiLevel();
@@ -82,7 +85,9 @@ btnStart.addEventListener('click', () => {
 
 // after the user clicks download at the end
 btnExport.addEventListener('click', () => {
-    alert("coming soon: export data as CSV");
+    // trigger the CSV generation
+    exportToCSV(gameState);
+    
     // reload the interface to start a new session
     switchScreen(screenResearcher, screenBriefing);
 });
@@ -100,14 +105,14 @@ async function startApiLevel() {
     gameState.currentRound++;
     
     // update the UI level badge and reset timer display visually
-    document.getElementById('level-display').innerText = `${gameState.currentRound} / ${gameState.totalRounds}`;
-    document.getElementById('timer-display').innerText = `${TIME_LIMIT.toFixed(1)}s`;
+    document.getElementById('level-display').textContent = gameState.currentRound + ' / ' + gameState.totalRounds;
+    document.getElementById('timer-display').textContent = TIME_LIMIT.toFixed(1) + 's';
 
     const questionText = document.getElementById('task-question');
     const optionsContainer = document.getElementById('options-container');
     const mediaWrapper = document.getElementById('media-wrapper');
     
-    // show a placeholder while waiting for the network
+    // loading phase: show a placeholder while waiting for the network
     questionText.innerText = "Downloading image from API...";
     mediaWrapper.innerHTML = `<p style="color: var(--text-muted); font-weight: bold;">Loading image...</p>`;
     optionsContainer.innerHTML = ''; 
@@ -154,7 +159,7 @@ async function startApiLevel() {
         });
 
         btn.addEventListener('click', (event) => {
-            // stop the timer when the user clicks
+            // stop the timer immediately when the user clicks
             stopTimer();
 
             // calculate and save telemetry
@@ -181,18 +186,17 @@ async function startApiLevel() {
 function endSession() {
     switchScreen(screenArena, screenResearcher);
     
-    // calculate global accuracy
+    // global accuracy
     const accuracy = (gameState.correctAnswers / gameState.totalRounds) * 100;
     
-    // calculate average reaction time
+    // average reaction time
     const totalReactionTime = gameState.reactionTimesMs.reduce((acc, curr) => acc + curr, 0);
     const avgReactionTime = totalReactionTime / gameState.totalRounds;
     
-    // calculate total hesitation
+    // total hesitation
     const totalHesitations = gameState.hesitations.reduce((acc, curr) => acc + curr, 0);
     
-    // inject the final metric into the dashboard
-    document.getElementById('stat-accuracy').innerText = `${accuracy}%`;
-    document.getElementById('stat-reaction').innerText = `${Math.round(avgReactionTime)} ms`;
+    document.getElementById('stat-accuracy').innerText = accuracy + '%';
+    document.getElementById('stat-reaction').innerText = Math.round(avgReactionTime) + ' ms';
     document.getElementById('stat-hesitation').innerText = totalHesitations;
 }
