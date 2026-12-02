@@ -2,6 +2,8 @@
 import { fetchTaskData } from './apiService.js';
 // import the CSV exporter function
 import { exportToCSV } from './exporter.js';
+// import the visual perturbation engine
+import { applyNoise } from './noiseEngine.js';
 
 // data from screen 
 const screenBriefing = document.getElementById('screen-briefing');
@@ -26,6 +28,17 @@ let timerInterval;
 let roundStartTime;
 let currentRoundHesitations = 0;
 const TIME_LIMIT = 15.0; 
+
+// helper to load image asynchronously before drawing on canvas
+function loadImage(url) {
+    return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = "Anonymous";
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error("image load failed"));
+        img.src = url;
+    });
+}
 
 // function to switch between screens dynamically 
 function switchScreen(screenToHide, screenToShow) {
@@ -127,12 +140,19 @@ async function startApiLevel() {
         return;
     }
 
-    // inject the fetched image and text into the DOM
+    // load the actual image object into memory for the canvas
+    const imageObj = await loadImage(taskData.imageUrl);
+
+    // inject the blank canvas into the DOM
     questionText.innerText = "Simulazione: Is this a Dog or a Muffin?";
     
     mediaWrapper.innerHTML = `
-        <img src="${taskData.imageUrl}" alt="Task image" style="width: 100%; height: 100%; object-fit: cover; border-radius: 16px;">
+        <canvas id="task-canvas" style="width: 100%; height: 100%; border-radius: 16px;"></canvas>
     `;
+    const canvas = document.getElementById('task-canvas');
+    
+    // apply progressive noise based on the current round
+    applyNoise(imageObj, canvas, gameState.currentRound);
     
     // dynamically create the answer buttons based on the Ground Truth
     optionsContainer.innerHTML = `
