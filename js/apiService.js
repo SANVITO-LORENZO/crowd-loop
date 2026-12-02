@@ -1,20 +1,33 @@
+// fetch an image dynamically choosing between a dog and a fox
 export async function fetchTaskData() {
     try {
-        //  this API returns a random dog image
-        const response = await fetch('https://dog.ceo/api/breeds/image/random');
-        if (!response.ok) {
-            throw new Error(`Network error: ${response.status}`);
+        // 50% chance to fetch a dog or a fox
+        const isDog = Math.random() > 0.5;
+
+        if (isDog) {
+            const response = await fetch('https://dog.ceo/api/breeds/image/random');
+            if (!response.ok) throw new Error(`network error: ${response.status}`);
+            const data = await response.json();
+            
+            return {
+                imageUrl: data.message, 
+                correctAnswer: 'Dog', 
+                wrongAnswer: 'Fox'
+            };
+        } else {
+            // RandomFox API supports Canvas natively, zero proxy needed!
+            const response = await fetch('https://randomfox.ca/floof/');
+            if (!response.ok) throw new Error(`network error: ${response.status}`);
+            const data = await response.json();
+            
+            return {
+                imageUrl: data.image, 
+                correctAnswer: 'Fox', 
+                wrongAnswer: 'Dog'
+            };
         }
-
-        const data = await response.json();
-        return {
-            imageUrl: data.message, // real image URL from the API
-            correctAnswer: 'Dog', 
-            wrongAnswer: 'Muffin'
-        };
-
     } catch (error) {
-        console.error("Network error occurred while fetching task data:", error);
+        console.error("network error occurred while fetching task data:", error);
         return null; 
     }
 }

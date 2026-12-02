@@ -1,4 +1,3 @@
-
 export function applyNoise(img, canvas, round) {
     // Get the 2D drawing context
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
@@ -66,6 +65,26 @@ function applyStaticNoise(ctx, canvas, intensity) {
 // sensor occlusion with dead pixels or black bars
 function applyOcclusion(ctx, canvas) {
     ctx.fillStyle = '#000000'; 
-    ctx.fillRect(30, 60, canvas.width, 50);
-    ctx.fillRect(0, 220, canvas.width - 60, 40);
+    
+    // random number of black bars (between 2 and 5)
+    const numBars = Math.floor(Math.random() * 4) + 2;
+
+    for (let i = 0; i < numBars; i++) {
+        // random position, width, and height for each bar
+        const x = Math.random() * canvas.width;
+        const y = Math.random() * canvas.height;
+        const width = Math.random() * (canvas.width * 0.8) + 40; 
+        const height = Math.random() * 60 + 20;
+
+        ctx.save();
+        
+        ctx.translate(x, y);
+        // add a slight random angle to the black bar
+        const rotationAngle = (Math.random() - 0.5) * 0.5; 
+        ctx.rotate(rotationAngle);
+        
+        ctx.fillRect(-width / 2, -height / 2, width, height);
+        
+        ctx.restore();
+    }
 }

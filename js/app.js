@@ -14,11 +14,12 @@ const screenResearcher = document.getElementById('screen-researcher');
 const btnStart = document.getElementById('btn-start');
 const btnExport = document.getElementById('btn-export');
 
-// data to keep track of rounds and scores
+// data to keep track of survival and scores
 const gameState = {
     currentRound: 0,
-    totalRounds: 5,
     correctAnswers: 0,
+    lives: 3,
+    noiseLevel: 1, // starts clean, increases as you win
     reactionTimesMs: [],
     hesitations: []
 };
@@ -28,6 +29,16 @@ let timerInterval;
 let roundStartTime;
 let currentRoundHesitations = 0;
 const TIME_LIMIT = 15.0; 
+
+// helper to render the lives
+function renderLives() {
+    const livesDisplay = document.getElementById('lives-display');
+    let hearts = '';
+    for(let i = 0; i < gameState.lives; i++) {
+        hearts += '♥'; 
+    }
+    livesDisplay.innerText = hearts;
+}
 
 // helper to load image asynchronously before drawing on canvas
 function loadImage(url) {
@@ -65,7 +76,15 @@ function startTimer() {
             gameState.reactionTimesMs.push(TIME_LIMIT * 1000);
             gameState.hesitations.push(currentRoundHesitations);
             
-            startApiLevel();
+            // lose a life on timeout
+            gameState.lives--;
+            renderLives();
+
+            if (gameState.lives <= 0) {
+                endSession();
+            } else {
+                startApiLevel();
+            }
         } else {
             timerDisplay.innerText = timeLeft.toFixed(1) + 's';
         }
@@ -85,12 +104,15 @@ function startTelemetry() {
 
 // after the user clicks I Agree & Start
 btnStart.addEventListener('click', () => {
-    // reset state for a new game
+    // reset state for a new endless game
     gameState.currentRound = 0;
     gameState.correctAnswers = 0;
+    gameState.lives = 3;
+    gameState.noiseLevel = 1;
     gameState.reactionTimesMs = [];
     gameState.hesitations = [];
     
+    renderLives();
     switchScreen(screenBriefing, screenArena);
     // start the real level using API data
     startApiLevel();
@@ -110,15 +132,10 @@ async function startApiLevel() {
     // clear any running timer before starting a new round
     stopTimer();
 
-    // check if the session is over
-    if (gameState.currentRound >= gameState.totalRounds) {
-        endSession();
-        return;
-    }
     gameState.currentRound++;
     
     // update the UI level badge and reset timer display visually
-    document.getElementById('level-display').textContent = gameState.currentRound + ' / ' + gameState.totalRounds;
+    document.getElementById('level-display').textContent = 'Round ' + gameState.currentRound;
     document.getElementById('timer-display').textContent = TIME_LIMIT.toFixed(1) + 's';
 
     const questionText = document.getElementById('task-question');
@@ -126,11 +143,11 @@ async function startApiLevel() {
     const mediaWrapper = document.getElementById('media-wrapper');
     
     // loading phase: show a placeholder while waiting for the network
-    questionText.innerText = "Downloading image from API...";
+    questionText.innerText = "Downloading target from API...";
     mediaWrapper.innerHTML = `<p style="color: var(--text-muted); font-weight: bold;">Loading image...</p>`;
     optionsContainer.innerHTML = ''; 
 
-    // wait for the API response
+    // wait for the API response (random dog or fox)
     const taskData = await fetchTaskData();
 
     // network fallback in case the API call fails
@@ -141,18 +158,27 @@ async function startApiLevel() {
     }
 
     // load the actual image object into memory for the canvas
-    const imageObj = await loadImage(taskData.imageUrl);
+    let imageObj;
+    try {
+        imageObj = await loadImage(taskData.imageUrl);
+    } catch (error) {
+        // if browser blocks the image, skip it and fetch a new one silently
+        console.warn("CORS block or image error, fetching a new one...");
+        gameState.currentRound--;
+        startApiLevel();
+        return;
+    }
 
     // inject the blank canvas into the DOM
-    questionText.innerText = "Simulazione: Is this a Dog or a Muffin?";
+    questionText.innerText = "Simulazione: Is this a Dog or a Fox?";
     
     mediaWrapper.innerHTML = `
         <canvas id="task-canvas" style="width: 100%; height: 100%; border-radius: 16px;"></canvas>
     `;
     const canvas = document.getElementById('task-canvas');
     
-    // apply progressive noise based on the current round
-    applyNoise(imageObj, canvas, gameState.currentRound);
+    // apply progressive noise based on the dynamic difficulty
+    applyNoise(imageObj, canvas, gameState.noiseLevel);
     
     // dynamically create the answer buttons based on the Ground Truth
     optionsContainer.innerHTML = `
@@ -191,13 +217,25 @@ async function startApiLevel() {
 
             const selectedAnswer = event.target.getAttribute('data-answer');
             
-            // evaluate the user answer
+            // evaluate the user answer and manage dynamic difficulty
             if (selectedAnswer === taskData.correctAnswer) {
                 gameState.correctAnswers++;
+                // increase difficulty every 2 correct answers (max level 5)
+                if (gameState.correctAnswers % 2 === 0 && gameState.noiseLevel < 5) {
+                    gameState.noiseLevel++;
+                }
+            } else {
+                // wrong answer: lose a life
+                gameState.lives--;
+                renderLives();
             }
 
-            // start the next round
-            startApiLevel();
+            // game over check
+            if (gameState.lives <= 0) {
+                endSession();
+            } else {
+                startApiLevel(); // next round
+            }
         });
     });
 }
@@ -206,17 +244,24 @@ async function startApiLevel() {
 function endSession() {
     switchScreen(screenArena, screenResearcher);
     
-    // global accuracy
-    const accuracy = (gameState.correctAnswers / gameState.totalRounds) * 100;
+    // global accuracy calculation based on actual rounds played
+    const actualRounds = gameState.currentRound;
+    let accuracy = 0;
+    if (actualRounds > 0) {
+        accuracy = (gameState.correctAnswers / actualRounds) * 100;
+    }
     
     // average reaction time
     const totalReactionTime = gameState.reactionTimesMs.reduce((acc, curr) => acc + curr, 0);
-    const avgReactionTime = totalReactionTime / gameState.totalRounds;
+    let avgReactionTime = 0;
+    if (actualRounds > 0) {
+        avgReactionTime = totalReactionTime / actualRounds;
+    }
     
     // total hesitation
     const totalHesitations = gameState.hesitations.reduce((acc, curr) => acc + curr, 0);
     
-    document.getElementById('stat-accuracy').innerText = accuracy + '%';
+    document.getElementById('stat-accuracy').innerText = accuracy.toFixed(1) + '%';
     document.getElementById('stat-reaction').innerText = Math.round(avgReactionTime) + ' ms';
     document.getElementById('stat-hesitation').innerText = totalHesitations;
 }

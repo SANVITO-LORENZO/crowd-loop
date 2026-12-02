@@ -2,7 +2,8 @@
 export function exportToCSV(gameState) {
     let csvContent = "Round,ReactionTime_ms,Hesitation_Switches\n";
     
-    for (let i = 0; i < gameState.totalRounds; i++) {
+    // updated to use currentRound for endless survival mode
+    for (let i = 0; i < gameState.currentRound; i++) {
         const roundNumber = i + 1;
         const reactionTime = Math.round(gameState.reactionTimesMs[i]) || 0;
         const hesitation = gameState.hesitations[i] || 0;
