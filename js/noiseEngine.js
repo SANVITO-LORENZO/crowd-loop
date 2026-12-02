@@ -22,7 +22,7 @@ export function applyNoise(img, canvas, round) {
     
     // level 3 static interference
     if (round === 3) {
-        applyStaticNoise(ctx, canvas, 60);
+        applyStaticNoise(ctx, canvas, 180);
     }
 
     // level 4 sensor occlusion with dead pixels or black bars
@@ -32,8 +32,8 @@ export function applyNoise(img, canvas, round) {
 
     // level 5 combined failure
     if (round >= 5) {
-        applyPixelation(ctx, canvas, 4);
-        applyStaticNoise(ctx, canvas, 100);
+        applyPixelation(ctx, canvas, 6);
+        applyStaticNoise(ctx, canvas, 255);
         applyOcclusion(ctx, canvas);
     }
 }
