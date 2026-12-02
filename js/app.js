@@ -10,18 +10,28 @@ const screenBriefing = document.getElementById('screen-briefing');
 const screenArena = document.getElementById('screen-arena');
 const screenResearcher = document.getElementById('screen-researcher');
 
-// data from buttons
+// data from buttons and UI
 const btnStart = document.getElementById('btn-start');
 const btnExport = document.getElementById('btn-export');
+const optionsContainer = document.getElementById('options-container');
+const confidenceContainer = document.getElementById('confidence-container');
+const confidenceSlider = document.getElementById('confidence-slider');
+const confidenceValue = document.getElementById('confidence-value');
+const btnConfirm = document.getElementById('btn-confirm');
 
-// data to keep track of survival and scores
+// data to keep track of survival, scores, and AI telemetry
 const gameState = {
     currentRound: 0,
     correctAnswers: 0,
     lives: 3,
-    noiseLevel: 1, // starts clean, increases as you win
+    noiseLevel: 1, 
     reactionTimesMs: [],
-    hesitations: []
+    hesitations: [],
+    confidenceList: [],
+    imageUrls: [],
+    groundTruths: [],
+    userAnswers: [],
+    noiseLevelsApplied: []
 };
 
 // timer configuration
@@ -29,6 +39,17 @@ let timerInterval;
 let roundStartTime;
 let currentRoundHesitations = 0;
 const TIME_LIMIT = 15.0; 
+
+// temporary variables for the two-step evaluation
+let currentTaskData = null;
+let currentReactionTime = 0;
+let currentHesitation = 0;
+let selectedAnswer = null;
+
+// slider visual update
+confidenceSlider.addEventListener('input', (e) => {
+    confidenceValue.innerText = e.target.value + '%';
+});
 
 // helper to render the lives
 function renderLives() {
@@ -63,7 +84,6 @@ function startTimer() {
     const timerDisplay = document.getElementById('timer-display');
     timerDisplay.innerText = timeLeft.toFixed(1) + 's';
 
-    // update the timer every 100 milliseconds
     timerInterval = setInterval(() => {
         timeLeft -= 0.1;
         
@@ -75,6 +95,13 @@ function startTimer() {
             // save timeout telemetry
             gameState.reactionTimesMs.push(TIME_LIMIT * 1000);
             gameState.hesitations.push(currentRoundHesitations);
+            gameState.confidenceList.push("Timeout"); 
+            
+            // save AI data for the missed image
+            gameState.imageUrls.push(currentTaskData.imageUrl);
+            gameState.groundTruths.push(currentTaskData.correctAnswer);
+            gameState.userAnswers.push("Timeout");
+            gameState.noiseLevelsApplied.push(gameState.noiseLevel);
             
             // lose a life on timeout
             gameState.lives--;
@@ -111,65 +138,100 @@ btnStart.addEventListener('click', () => {
     gameState.noiseLevel = 1;
     gameState.reactionTimesMs = [];
     gameState.hesitations = [];
+    gameState.confidenceList = [];
+    
+    gameState.imageUrls = [];
+    gameState.groundTruths = [];
+    gameState.userAnswers = [];
+    gameState.noiseLevelsApplied = [];
     
     renderLives();
     switchScreen(screenBriefing, screenArena);
-    // start the real level using API data
     startApiLevel();
 });
 
 // after the user clicks download at the end
 btnExport.addEventListener('click', () => {
-    // trigger the CSV generation
     exportToCSV(gameState);
     
-    // reload the interface to start a new session
-    switchScreen(screenResearcher, screenBriefing);
+    setTimeout(() => {
+        switchScreen(screenResearcher, screenBriefing);
+    }, 500);
+});
+
+// --- CENTRALIZED LOGIC TO PROCESS ANSWERS ---
+function processAnswerSubmission(answer, confidenceVal) {
+    // push all collected behavioral telemetry
+    gameState.reactionTimesMs.push(currentReactionTime);
+    gameState.hesitations.push(currentHesitation);
+    gameState.confidenceList.push(confidenceVal);
+
+    // push all AI tracking data
+    gameState.imageUrls.push(currentTaskData.imageUrl);
+    gameState.groundTruths.push(currentTaskData.correctAnswer);
+    gameState.userAnswers.push(answer);
+    gameState.noiseLevelsApplied.push(gameState.noiseLevel);
+
+    // evaluate the user answer and manage dynamic difficulty
+    if (answer === currentTaskData.correctAnswer) {
+        gameState.correctAnswers++;
+        if (gameState.correctAnswers % 2 === 0 && gameState.noiseLevel < 5) {
+            gameState.noiseLevel++;
+        }
+    } else {
+        gameState.lives--;
+        renderLives();
+    }
+
+    if (gameState.lives <= 0) {
+        endSession();
+    } else {
+        startApiLevel(); 
+    }
+}
+
+// confirm button logic
+btnConfirm.addEventListener('click', () => {
+    processAnswerSubmission(selectedAnswer, parseInt(confidenceSlider.value));
 });
 
 // core game loop
 async function startApiLevel() {
-    // clear any running timer before starting a new round
     stopTimer();
+
+    confidenceContainer.classList.add('hidden');
+    optionsContainer.classList.remove('hidden');
 
     gameState.currentRound++;
     
-    // update the UI level badge and reset timer display visually
     document.getElementById('level-display').textContent = 'Round ' + gameState.currentRound;
     document.getElementById('timer-display').textContent = TIME_LIMIT.toFixed(1) + 's';
 
     const questionText = document.getElementById('task-question');
-    const optionsContainer = document.getElementById('options-container');
     const mediaWrapper = document.getElementById('media-wrapper');
     
-    // loading phase: show a placeholder while waiting for the network
     questionText.innerText = "Downloading target from API...";
     mediaWrapper.innerHTML = `<p style="color: var(--text-muted); font-weight: bold;">Loading image...</p>`;
     optionsContainer.innerHTML = ''; 
 
-    // wait for the API response (random dog or fox)
-    const taskData = await fetchTaskData();
+    currentTaskData = await fetchTaskData();
 
-    // network fallback in case the API call fails
-    if (!taskData) {
+    if (!currentTaskData) {
         questionText.innerText = "Error: Could not load task.";
         mediaWrapper.innerHTML = `<p style="color: var(--danger-color);">Network error.</p>`;
         return;
     }
 
-    // load the actual image object into memory for the canvas
     let imageObj;
     try {
-        imageObj = await loadImage(taskData.imageUrl);
+        imageObj = await loadImage(currentTaskData.imageUrl);
     } catch (error) {
-        // if browser blocks the image, skip it and fetch a new one silently
         console.warn("CORS block or image error, fetching a new one...");
         gameState.currentRound--;
         startApiLevel();
         return;
     }
 
-    // inject the blank canvas into the DOM
     questionText.innerText = "Simulazione: Is this a Dog or a Fox?";
     
     mediaWrapper.innerHTML = `
@@ -177,88 +239,64 @@ async function startApiLevel() {
     `;
     const canvas = document.getElementById('task-canvas');
     
-    // apply progressive noise based on the dynamic difficulty
     applyNoise(imageObj, canvas, gameState.noiseLevel);
     
-    // dynamically create the answer buttons based on the Ground Truth
     optionsContainer.innerHTML = `
-        <button class="option-btn" data-answer="${taskData.correctAnswer}">${taskData.correctAnswer}</button>
-        <button class="option-btn" data-answer="${taskData.wrongAnswer}">${taskData.wrongAnswer}</button>
+        <button class="option-btn" data-answer="${currentTaskData.correctAnswer}">${currentTaskData.correctAnswer}</button>
+        <button class="option-btn" data-answer="${currentTaskData.wrongAnswer}">${currentTaskData.wrongAnswer}</button>
     `;
 
-    // shuffle buttons randomly
     if (Math.random() > 0.5) {
         optionsContainer.appendChild(optionsContainer.firstElementChild);
     }
 
-    // start the countdown
     startTimer();
     startTelemetry();
 
-    // attach event listeners to the newly created buttons
     const bottoni = document.querySelectorAll('.option-btn');
     bottoni.forEach(btn => {
         
-        // track hesitation
         btn.addEventListener('mouseenter', () => {
             currentRoundHesitations++;
         });
 
         btn.addEventListener('click', (event) => {
-            // stop the timer immediately when the user clicks
             stopTimer();
 
-            // calculate and save telemetry
-            const reactionTime = performance.now() - roundStartTime;
-            gameState.reactionTimesMs.push(reactionTime);
-            
-            const finalHesitation = Math.max(0, currentRoundHesitations - 1);
-            gameState.hesitations.push(finalHesitation);
+            currentReactionTime = performance.now() - roundStartTime;
+            currentHesitation = Math.max(0, currentRoundHesitations - 1);
+            selectedAnswer = event.target.getAttribute('data-answer');
 
-            const selectedAnswer = event.target.getAttribute('data-answer');
-            
-            // evaluate the user answer and manage dynamic difficulty
-            if (selectedAnswer === taskData.correctAnswer) {
-                gameState.correctAnswers++;
-                // increase difficulty every 2 correct answers (max level 5)
-                if (gameState.correctAnswers % 2 === 0 && gameState.noiseLevel < 5) {
-                    gameState.noiseLevel++;
-                }
-            } else {
-                // wrong answer: lose a life
-                gameState.lives--;
-                renderLives();
-            }
+            const shouldAskConfidence = (gameState.currentRound >= 5) && (Math.random() <= 0.33);
 
-            // game over check
-            if (gameState.lives <= 0) {
-                endSession();
+            if (shouldAskConfidence) {
+                optionsContainer.classList.add('hidden');
+                confidenceContainer.classList.remove('hidden');
+                
+                confidenceSlider.value = 50;
+                confidenceValue.innerText = '50%';
             } else {
-                startApiLevel(); // next round
+                processAnswerSubmission(selectedAnswer, "N/A");
             }
         });
     });
 }
 
-// function to end the session and show results
 function endSession() {
     switchScreen(screenArena, screenResearcher);
     
-    // global accuracy calculation based on actual rounds played
     const actualRounds = gameState.currentRound;
     let accuracy = 0;
     if (actualRounds > 0) {
         accuracy = (gameState.correctAnswers / actualRounds) * 100;
     }
     
-    // average reaction time
     const totalReactionTime = gameState.reactionTimesMs.reduce((acc, curr) => acc + curr, 0);
     let avgReactionTime = 0;
     if (actualRounds > 0) {
         avgReactionTime = totalReactionTime / actualRounds;
     }
     
-    // total hesitation
     const totalHesitations = gameState.hesitations.reduce((acc, curr) => acc + curr, 0);
     
     document.getElementById('stat-accuracy').innerText = accuracy.toFixed(1) + '%';

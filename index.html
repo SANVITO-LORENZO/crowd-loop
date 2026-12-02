@@ -44,6 +44,18 @@
             <!-- in this point will be the future dynamic things -->
             <div class="options-grid" id="options-container"></div>
             
+            <!-- confidence slider -->
+            <div id="confidence-container" class="hidden" style="width: 100%; text-align: center;">
+                <p class="question-text" style="margin-bottom: 10px; font-size: 1.15rem; color: var(--accent-color);">How sure are you?</p>
+                <input type="range" id="confidence-slider" min="0" max="100" value="50" style="width: 100%; margin-bottom: 10px;">
+                <div style="display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 15px;">
+                    <span>0% (Guess)</span>
+                    <strong id="confidence-value" style="color: var(--accent-color); font-size: 1.1rem;">50%</strong>
+                    <span>100% (Certain)</span>
+                </div>
+                <button id="btn-confirm" class="btn-primary">Confirm</button>
+            </div>
+            
         </section>
 
         <!-- 3. RESEARCHER VIEW -->

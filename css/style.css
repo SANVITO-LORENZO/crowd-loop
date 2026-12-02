@@ -44,17 +44,16 @@ body {
 /* L'area di gioco vera e propria: una "Card" centrale fissa e solida */
 #app-container {
     width: 100%;
-    max-width: 680px; /* Ridotto per simulare lo zoom al 90% */
-    min-height: 520px; /* Ridotto per non schiacciare i contenuti in basso */
-    max-height: 90vh; /* Sicurezza per schermi molto bassi */
+    max-width: 680px; 
+    min-height: 540px; /* Alzato di 20px per sicurezza */
+    max-height: 90vh; 
     background-color: var(--bg-card);
     border: 1px solid var(--border-color);
     border-radius: 24px;
     position: relative;
-    overflow-y: auto; /* Permette lo scorrimento se lo schermo è minuscolo */
-    /* Ombra morbida per staccarla dallo sfondo a puntini */
+    overflow: hidden; /* RIMOSSA LA BARRA LATERALE */
     box-shadow: 0 20px 40px rgba(0, 0, 0, 0.05), 0 1px 3px rgba(0, 0, 0, 0.05);
-    display: flex; /* Permette alla schermata attiva di riempire lo spazio */
+    display: flex; 
 }
 
 /* =========================================
@@ -265,3 +264,27 @@ button {
 }
 
 .hidden { display: none !important; }
+
+/* =========================================
+   CONFIDENCE SLIDER
+========================================= */
+input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    background: transparent;
+}
+input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    height: 24px; width: 24px;
+    border-radius: 50%;
+    background: var(--accent-color);
+    cursor: pointer;
+    margin-top: -8px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+}
+input[type=range]::-webkit-slider-runnable-track {
+    width: 100%; height: 8px;
+    cursor: pointer;
+    background: var(--border-color);
+    border-radius: 4px;
+}
